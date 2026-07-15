@@ -11,7 +11,6 @@ from crud import get_user_notes, delete_all_notes, delete_note, edit_note, add_n
 bot = Bot(token="8913838364:AAGA_whIyRsP-QEUL4A4QCbcYZIo6kks4mc")
 dp = Dispatcher()
 router = Router()
-
 class AddNote(StatesGroup):
     waiting_for_note = State()
 class DeleteNote(StatesGroup):
@@ -23,9 +22,8 @@ class EditNote(StatesGroup):
 async def start(message: types.Message):
     builder = InlineKeyboardBuilder()
 
-    builder.add(InlineKeyboardButton(text="Add note", callback_data="btn_add"))
-    builder.add(InlineKeyboardButton(text="List notes", callback_data="btn_list"))
-    builder.add(InlineKeyboardButton(text="Delete note", callback_data="btn_del"))
+    builder.add(InlineKeyboardButton(text="Add note", callback_data="btn_add")),
+    builder.add(InlineKeyboardButton(text="List notes", callback_data="btn_list")),
     builder.add(InlineKeyboardButton(text="Clear notes", callback_data="btn_clear"))
     builder.adjust(2)
 
@@ -60,9 +58,10 @@ async def add_process_note(message: types.Message, state: FSMContext):
             await message.bot.delete_message(chat_id=message.chat.id, message_id=stariy_id_voprosa)
         except Exception:
             pass
-    builder.add(InlineKeyboardButton(text="Show notes", callback_data="btn_list")) 
+    builder.add(InlineKeyboardButton(text="Add one more note", callback_data="btn_add")),
+    builder.add(InlineKeyboardButton(text="Show notes", callback_data="btn_list"))
     await message.answer(
-        "Note added succesfully",
+        f"""Note: "{note_for_add}" added succesfully""",
         reply_markup=builder.as_markup()
         )
     await state.clear()
@@ -88,9 +87,9 @@ async def list_notes(callback: CallbackQuery):
             response_text += f"{i}. {note_text}  | {note_time}\n"
         builder.add(InlineKeyboardButton(text="Add more note", callback_data="btn_add")),
         builder.add(InlineKeyboardButton(text="Delete Note", callback_data="btn_del")),
-        builder.add(InlineKeyboardButton(text="Clear all notes", callback_data="btn_clear"))
+        builder.add(InlineKeyboardButton(text="Clear all notes", callback_data="btn_clear")),
+        builder.add(InlineKeyboardButton(text="Edit note", callback_data="edit_btn")),
         builder.add(InlineKeyboardButton(text="Return to menu", callback_data="return_home"))
-        builder.add(InlineKeyboardButton(text="Edit note", callback_data="edit_btn"))
         builder.adjust(2)
         await callback.message.answer(
             text=response_text,
@@ -132,6 +131,8 @@ async def del_note(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 @router.message(DeleteNote.waiting_for_index)
 async def del_process_note(message: types.Message, state: FSMContext):
+    builder = InlineKeyboardBuilder()
+    builder.add(InlineKeyboardButton(text="List notes", callback_data="btn_list"))
     user_id = message.from_user.id
     input_index = message.text
     if not input_index.isdigit():
@@ -145,7 +146,7 @@ async def del_process_note(message: types.Message, state: FSMContext):
         return
     else:
         await delete_note(note_id)
-        await message.answer("Note was deleted succesfully!")
+        await message.answer("Note was deleted succesfully!", reply_markup=builder.as_markup())
 
 @router.callback_query(lambda c: c.data == "go_home")
 async def go_home_btn(callback: CallbackQuery, state: FSMContext):
@@ -186,8 +187,6 @@ async def confirm_index_for_edit(message:types.Message, state: FSMContext):
     await state.set_state(EditNote.waiting_for_text)
 @router.message(EditNote.waiting_for_text)
 async def process_edit_task(message:types.Message, state: FSMContext):
-    user_id = message.from_user.id
-    user_notes = await get_user_notes(user_id)
     new_note = message.text.strip()
 
     if not new_note:
@@ -196,12 +195,15 @@ async def process_edit_task(message:types.Message, state: FSMContext):
     data = await state.get_data()
     note_id = data.get("edit_index")
     if note_id is None or note_id < 1:
-        print(user_notes)
-        await message.answer("Error, cant find your note")
+        builder = InlineKeyboardBuilder()
+        builder.add(InlineKeyboardButton(text="Go home", callback_data="go_home"))
+        await message.answer("Error, cant find your note", reply_markup=builder.as_markup())
         await state.clear()
         return 
+    builder = InlineKeyboardBuilder()
+    builder.add(InlineKeyboardButton(text="Show notes", callback_data="btn_list"))
     await edit_note(note_id, new_note) 
-    await message.answer("Note is updated!")
+    await message.answer("Note is updated!", reply_markup=builder.as_markup())
     await state.clear()
     
 async def main():
