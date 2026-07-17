@@ -83,7 +83,7 @@ async def list_notes(callback: CallbackQuery):
         response_text = "Your notes:\n"
         for i, note in enumerate(notes, 1):
             note_text = note.note
-            note_time = note.created_at
+            note_time = note.created_at.strftime('%Y-%m-%d %H:%M')
             response_text += f"{i}. {note_text}  | {note_time}\n"
         builder.add(InlineKeyboardButton(text="Add more note", callback_data="btn_add")),
         builder.add(InlineKeyboardButton(text="Delete Note", callback_data="btn_del")),
