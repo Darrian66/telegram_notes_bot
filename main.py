@@ -14,7 +14,7 @@ from database import init_db
 
 load_dotenv()
 BOT_TOKEN = os.getenv("TELEGRAM_TOKEN")
-bot = Bot(token="BOT_TOKEN")
+bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 router = Router()
 class AddNote(StatesGroup):
