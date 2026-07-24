@@ -1,3 +1,6 @@
+import os
+from os import getenv
+from dotenv import load_dotenv
 import asyncio
 from aiogram import Bot, Dispatcher, Router, types
 from aiogram.filters import Command
@@ -7,8 +10,9 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from crud import get_user_notes, delete_all_notes, delete_note, edit_note, add_note
-
-bot = Bot(token="8913838364:AAGA_whIyRsP-QEUL4A4QCbcYZIo6kks4mc")
+load_dotenv()
+BOT_TOKEN = os.getenv("TELEGRAM_TOKEN")
+bot = Bot(token="BOT_TOKEN")
 dp = Dispatcher()
 router = Router()
 class AddNote(StatesGroup):
@@ -33,9 +37,7 @@ async def start(message: types.Message):
         )
 @router.message(Command("help"))
 async def help_message(message: types.Message):
-    await message.answer("""/add - добавить заметку в список\n/list - вывести список
-                        /clear - очистить список заметок\n/delete - удалить заметку по номеру
-                        """)
+    await message.answer("/start - Start the notes bot")
 
 @router.callback_query(lambda c: c.data == "btn_add")
 async def create_note(callback: CallbackQuery, state: FSMContext):
@@ -191,6 +193,9 @@ async def process_edit_task(message:types.Message, state: FSMContext):
 
     if not new_note:
         await message.answer("Note cant be empty")
+        return
+    elif len(new_note.strip()) > 200 or len(new_note.strip()) < 2:
+        await message.answer("Error! Size does not fit! Try again")
         return
     data = await state.get_data()
     note_id = data.get("edit_index")
