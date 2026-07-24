@@ -1,15 +1,17 @@
-import os
-from os import getenv
-from dotenv import load_dotenv
 import asyncio
+import os
+
 from aiogram import Bot, Dispatcher, Router, types
 from aiogram.filters import Command
-from database import init_db
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, CallbackQuery
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from crud import get_user_notes, delete_all_notes, delete_note, edit_note, add_note
+from dotenv import load_dotenv
+
+from crud import add_note, delete_all_notes, delete_note, edit_note, get_user_notes
+from database import init_db
+
 load_dotenv()
 BOT_TOKEN = os.getenv("TELEGRAM_TOKEN")
 bot = Bot(token="BOT_TOKEN")
@@ -58,8 +60,9 @@ async def add_process_note(message: types.Message, state: FSMContext):
     if stariy_id_voprosa:
         try:
             await message.bot.delete_message(chat_id=message.chat.id, message_id=stariy_id_voprosa)
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001
+            await message.answer("Error!")
+            return
     builder.add(InlineKeyboardButton(text="Add one more note", callback_data="btn_add")),
     builder.add(InlineKeyboardButton(text="Show notes", callback_data="btn_list"))
     await message.answer(
